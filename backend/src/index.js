@@ -3,29 +3,69 @@ import { drizzle } from "drizzle-orm/d1";
 import { eq } from "drizzle-orm";
 import { students } from "./schema.js";
 
+const allowedOrigins = [
+  "https://studenthub-week11.pages.dev",
+  "http://localhost:5173",
+];
+
 export default {
   async fetch(request, env) {
     const db = drizzle(env.DB);
     const url = new URL(request.url);
+    const origin = request.headers.get("Origin");
+
+    // CORS configuration
+    const corsHeaders = {
+      "Access-Control-Allow-Methods":
+        "GET, POST, PUT, DELETE, OPTIONS",
+      "Access-Control-Allow-Headers": "Content-Type",
+      "Access-Control-Max-Age": "86400",
+      "Vary": "Origin",
+    };
+
+    if (allowedOrigins.includes(origin)) {
+      corsHeaders["Access-Control-Allow-Origin"] = origin;
+    }
+
+    // Helper for JSON responses
+    const json = (data, status = 200) => {
+      return Response.json(data, {
+        status,
+        headers: corsHeaders,
+      });
+    };
+
+    // Handle browser preflight requests
+    if (request.method === "OPTIONS") {
+      return new Response(null, {
+        status: 204,
+        headers: corsHeaders,
+      });
+    }
 
     try {
       // GET: Retrieve all students
       if (request.method === "GET") {
         const data = await db.select().from(students);
 
-        return Response.json(data);
+        return json(data);
       }
 
       // POST: Add a new student
       if (request.method === "POST") {
         const data = await request.json();
 
-        if (!data.name?.trim() ||
-            !data.email?.trim() ||
-            !data.course?.trim()) {
-          return Response.json(
+        if (
+          typeof data?.name !== "string" ||
+          typeof data?.email !== "string" ||
+          typeof data?.course !== "string" ||
+          !data.name.trim() ||
+          !data.email.trim() ||
+          !data.course.trim()
+        ) {
+          return json(
             { error: "Name, email and course are required" },
-            { status: 400 }
+            400
           );
         }
 
@@ -35,9 +75,9 @@ export default {
           course: data.course.trim(),
         });
 
-        return Response.json(
+        return json(
           { message: "Student added successfully" },
-          { status: 201 }
+          201
         );
       }
 
@@ -47,18 +87,23 @@ export default {
         const data = await request.json();
 
         if (!Number.isInteger(id) || id < 1) {
-          return Response.json(
+          return json(
             { error: "A valid student ID is required" },
-            { status: 400 }
+            400
           );
         }
 
-        if (!data.name?.trim() ||
-            !data.email?.trim() ||
-            !data.course?.trim()) {
-          return Response.json(
+        if (
+          typeof data?.name !== "string" ||
+          typeof data?.email !== "string" ||
+          typeof data?.course !== "string" ||
+          !data.name.trim() ||
+          !data.email.trim() ||
+          !data.course.trim()
+        ) {
+          return json(
             { error: "Name, email and course are required" },
-            { status: 400 }
+            400
           );
         }
 
@@ -72,13 +117,13 @@ export default {
           .returning();
 
         if (updated.length === 0) {
-          return Response.json(
+          return json(
             { error: "Student not found" },
-            { status: 404 }
+            404
           );
         }
 
-        return Response.json({
+        return json({
           message: "Student updated successfully",
         });
       }
@@ -88,9 +133,9 @@ export default {
         const id = Number(url.searchParams.get("id"));
 
         if (!Number.isInteger(id) || id < 1) {
-          return Response.json(
+          return json(
             { error: "A valid student ID is required" },
-            { status: 400 }
+            400
           );
         }
 
@@ -99,28 +144,32 @@ export default {
           .returning();
 
         if (deleted.length === 0) {
-          return Response.json(
+          return json(
             { error: "Student not found" },
-            { status: 404 }
+            404
           );
         }
 
-        return Response.json({
+        return json({
           message: "Student deleted successfully",
         });
       }
 
-      return Response.json(
+      return json(
         { error: "Method not allowed" },
-        { status: 405 }
+        405
       );
 
     } catch (error) {
       console.error(error);
 
-      return Response.json(
+      if (error instanceof SyntaxError) {
+        return json({ error: "Invalid JSON request" }, 400);
+      }
+
+      return json(
         { error: "Something went wrong" },
-        { status: 500 }
+        500
       );
     }
   },

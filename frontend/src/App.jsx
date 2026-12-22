@@ -2,6 +2,8 @@
 import { useEffect, useState } from "react";
 import "./App.css";
 
+const API_URL = import.meta.env.VITE_API_URL || "/api/students";
+
 function App() {
   const [students, setStudents] = useState([]);
   const [name, setName] = useState("");
@@ -23,7 +25,7 @@ function App() {
   // READ: Retrieve students
   async function loadStudents() {
     try {
-      const response = await fetch("/api/students");
+      const response = await fetch(API_URL);
 
       if (!response.ok) {
         throw new Error("Could not load students");
@@ -57,8 +59,8 @@ function App() {
     const isEditing = editingId !== null;
 
     const url = isEditing
-      ? `/api/students?id=${editingId}`
-      : "/api/students";
+      ? `${API_URL}?id=${editingId}`
+      : API_URL;
 
     setSaving(true);
     setMessage("");
@@ -107,6 +109,7 @@ function App() {
         ? ""
         : student.course
     );
+
     setMessage("");
 
     document.getElementById("student-form")
@@ -123,7 +126,7 @@ function App() {
 
     try {
       const response = await fetch(
-        `/api/students?id=${student.id}`,
+        `${API_URL}?id=${student.id}`,
         { method: "DELETE" }
       );
 

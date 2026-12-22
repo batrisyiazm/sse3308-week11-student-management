@@ -1,0 +1,6 @@
+CREATE TABLE IF NOT EXISTS students (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    name TEXT NOT NULL,
+    email TEXT NOT NULL,
+    course TEXT NOT NULL DEFAULT 'Not assigned'
+);
